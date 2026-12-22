@@ -29,9 +29,21 @@
       "dest": "/frontend/index.html"
     },
     {
-      "src": "/(admin|alerts|chatbot|community|donation|emergency|family|index|monitoring|prediction|report|rescue|safe-route|shelters|weather)",
+      "src": "/(admin|alerts|chatbot|community|donation|emergency|family|index|monitoring|prediction|report|rescue|safe-route|weather)",
       "methods": ["GET", "HEAD"],
       "dest": "/frontend/$1.html"
+    },
+    {
+      "src": "/shelters",
+      "methods": ["GET", "HEAD"],
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/html.*"
+        }
+      ],
+      "dest": "/frontend/shelters.html"
     },
     {
       "src": "/([a-zA-Z0-9_-]+\\.html)",
