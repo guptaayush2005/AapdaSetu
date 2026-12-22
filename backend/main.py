@@ -1863,7 +1863,7 @@ def get_nasa_satellite_telemetry(
             f"community=RE&longitude={longitude}&latitude={latitude}&"
             f"start={start_date}&end={end_date}&format=JSON"
         )
-        req = Request(power_url, headers={"User-Agent": f"AapdaSetu-NASA-Client/{NASA_API_KEY[:6]}"})
+        req = URLRequest(power_url, headers={"User-Agent": f"AapdaSetu-NASA-Client/{NASA_API_KEY[:6]}"})
         with urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             params = data.get("properties", {}).get("parameter", {})
