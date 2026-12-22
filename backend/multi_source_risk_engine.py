@@ -11,10 +11,11 @@ import numpy as np
 import pandas as pd
 from xgboost import XGBClassifier
 
-# Model artifact paths
-FLASH_FLOOD_MODEL_PATH = "backend/xgboost_flash_flood_model.json"
-LANDSLIDE_MODEL_PATH = "backend/xgboost_landslide_model.json"
-LEGACY_FLOOD_MODEL_PATH = "backend/xgboost_flood_model.json"
+# Model artifact paths (resolved relative to this file so CWD doesn't matter on Vercel)
+_ENGINE_DIR = os.path.dirname(os.path.abspath(__file__))
+FLASH_FLOOD_MODEL_PATH = os.path.join(_ENGINE_DIR, "xgboost_flash_flood_model.json")
+LANDSLIDE_MODEL_PATH = os.path.join(_ENGINE_DIR, "xgboost_landslide_model.json")
+LEGACY_FLOOD_MODEL_PATH = os.path.join(_ENGINE_DIR, "xgboost_flood_model.json")
 
 _flood_model: Any = None
 _landslide_model: Any = None

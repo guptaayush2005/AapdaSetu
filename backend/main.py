@@ -3917,7 +3917,7 @@ def fetch_json(url, service_name="External API"):
     """
 
     try:
-        request = Request(
+        request = URLRequest(
             url,
             headers={
                 "User-Agent": "AapdaSetu/1.0",

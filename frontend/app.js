@@ -3,14 +3,15 @@
  * Centralized API handler, Geolocation, Prediction & Shared Navigation
  */
 
-let API_BASE = (window.API_BASE) ? window.API_BASE : (window.location.origin && window.location.origin.startsWith("http") && !window.location.origin.includes("vercel.app") ? window.location.origin : "http://127.0.0.1:8000");
+let API_BASE = (window.API_BASE) ? window.API_BASE : (window.location.origin && window.location.origin.startsWith("http") ? window.location.origin : "http://127.0.0.1:8000");
 (async function verifyApiBase() {
   if (window.API_BASE) return;
-  if (window.location.origin && window.location.origin.startsWith("http") && !window.location.origin.includes("vercel.app")) {
+  if (window.location.origin && window.location.origin.startsWith("http")) {
     try {
-      const rOrig = await fetch(`${window.location.origin}/health`, { signal: AbortSignal.timeout(600) });
+      const rOrig = await fetch(`${window.location.origin}/health`, { signal: AbortSignal.timeout(4000) });
       if (rOrig.ok) { API_BASE = window.location.origin; return; }
     } catch {}
+    if (window.location.protocol === "https:") return;
   }
   try {
     const r8 = await fetch("http://127.0.0.1:8000/health", { signal: AbortSignal.timeout(600) });

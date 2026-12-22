@@ -1,50 +1,51 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "cleanUrls": true,
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.arcgisonline.com https://tile.openstreetmap.de https://*.tile.openstreetmap.org https://*.openstreetmap.org https://api.qrserver.com https://worldview.earthdata.nasa.gov https://unpkg.com https://*.unpkg.com; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 http://127.0.0.1:8001 http://localhost:8001 https://api.search.tinyfish.ai https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://*.open-meteo.com https://*.arcgisonline.com https://api.web3forms.com https://formsubmit.co; object-src 'none'; base-uri 'self';"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-XSS-Protection",
-          "value": "1; mode=block"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        }
-      ]
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{.venv/**,frontend/**,data/**,models/**,scratch/**,broadcast_feature/**,*.zip,*.log,cloudflared.exe}"
     }
-  ],
-  "rewrites": [
-    { "source": "/", "destination": "/frontend/index.html" },
-    { "source": "/admin", "destination": "/frontend/admin.html" },
-    { "source": "/rescue", "destination": "/frontend/rescue.html" },
-    { "source": "/weather", "destination": "/frontend/weather.html" },
-    { "source": "/monitoring", "destination": "/frontend/monitoring.html" },
-    { "source": "/shelters", "destination": "/frontend/shelters.html" },
-    { "source": "/safe-route", "destination": "/frontend/safe-route.html" },
-    { "source": "/alerts", "destination": "/frontend/alerts.html" },
-    { "source": "/chatbot", "destination": "/frontend/chatbot.html" },
-    { "source": "/emergency", "destination": "/frontend/emergency.html" },
-    { "source": "/family", "destination": "/frontend/family.html" },
-    { "source": "/donation", "destination": "/frontend/donation.html" },
-    { "source": "/community", "destination": "/frontend/community.html" },
-    { "source": "/report", "destination": "/frontend/report.html" },
-    { "source": "/prediction", "destination": "/frontend/prediction.html" },
-    { "source": "/frontend/(.*)", "destination": "/frontend/$1" },
-    { "source": "/(.*)", "destination": "/frontend/$1" }
+  },
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.arcgisonline.com https://tile.openstreetmap.de https://*.tile.openstreetmap.org https://*.openstreetmap.org https://api.qrserver.com https://worldview.earthdata.nasa.gov https://unpkg.com https://*.unpkg.com; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 http://127.0.0.1:8001 http://localhost:8001 https://api.search.tinyfish.ai https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://*.open-meteo.com https://*.arcgisonline.com https://api.web3forms.com https://formsubmit.co; object-src 'none'; base-uri 'self';",
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+        "X-XSS-Protection": "1; mode=block",
+        "Referrer-Policy": "strict-origin-when-cross-origin"
+      },
+      "continue": true
+    },
+    {
+      "src": "/frontend/(.*)",
+      "dest": "/frontend/$1"
+    },
+    {
+      "src": "/",
+      "methods": ["GET", "HEAD"],
+      "dest": "/frontend/index.html"
+    },
+    {
+      "src": "/(admin|alerts|chatbot|community|donation|emergency|family|index|monitoring|prediction|report|rescue|safe-route|shelters|weather)",
+      "methods": ["GET", "HEAD"],
+      "dest": "/frontend/$1.html"
+    },
+    {
+      "src": "/([a-zA-Z0-9_-]+\\.html)",
+      "methods": ["GET", "HEAD"],
+      "dest": "/frontend/$1"
+    },
+    {
+      "src": "/(style\\.css|app\\.js|translations\\.js|language\\.js|pages\\.js|signature-interceptor\\.js|donation_qr\\.jpeg)",
+      "methods": ["GET", "HEAD"],
+      "dest": "/frontend/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.py"
+    }
   ]
 }

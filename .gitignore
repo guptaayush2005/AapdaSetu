@@ -34,4 +34,5 @@ desktop.ini
 *.rar
 scratch/
 cloudflared.exe
+backend_server.log
 
