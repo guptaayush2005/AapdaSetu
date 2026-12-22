@@ -5,14 +5,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 import tempfile
-try:
-    # pyrefly: ignore [missing-import]
-    import rasterio
-    # pyrefly: ignore [missing-import]
-    from rasterio.warp import transform as raster_transform
-except ImportError:
-    rasterio = None
-    raster_transform = None
 import os
 import sys
 import time
@@ -39,16 +31,6 @@ from urllib.error import URLError, HTTPError
 # Add current backend dir to sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
-    from hyperlocal_data import (
-        get_hyperlocal_list,
-        get_hyperlocal_profile,
-        get_all_hyperlocal_hierarchy
-    )
-    from multi_source_risk_engine import (
-        assess_multi_source_risk,
-        load_prediction_models
-    )
-except ImportError:
     from backend.hyperlocal_data import (
         get_hyperlocal_list,
         get_hyperlocal_profile,
@@ -58,9 +40,19 @@ except ImportError:
         assess_multi_source_risk,
         load_prediction_models
     )
+except ImportError:
+    from hyperlocal_data import (
+        get_hyperlocal_list,
+        get_hyperlocal_profile,
+        get_all_hyperlocal_hierarchy
+    )
+    from multi_source_risk_engine import (
+        assess_multi_source_risk,
+        load_prediction_models
+    )
 
 try:
-    from security_middleware import (
+    from backend.security_middleware import (
         calculate_hmac_signature,
         verify_hmac_signature,
         SignatureVerificationMiddleware,
@@ -78,7 +70,7 @@ try:
         decrypt_record
     )
 except ImportError:
-    from backend.security_middleware import (
+    from security_middleware import (
         calculate_hmac_signature,
         verify_hmac_signature,
         SignatureVerificationMiddleware,
@@ -4739,7 +4731,8 @@ def seed_default_family_members():
         with psycopg.connect(get_database_url()) as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT COUNT(*) FROM family_members;")
-                count = cur.fetchone()[0]
+                count_row = cur.fetchone()
+                count = int(count_row[0]) if count_row else 0
                 if count == 0:
                     default_members = [
                         ("FAM-INIT-001", "", "Sunita Sharma", encrypt_field("9876543211"), "Mother", encrypt_field("Rudraprayag, Uttarakhand"), "SAFE", "Today at 9:45 AM", True),
@@ -6837,207 +6830,12 @@ def api_fle_db_dump_live():
 
 # =========================================================
 # AAPDASETU UNIFIED SECURITY SUITE API ENDPOINTS
-# (Note: /api/security/suite/status is registered earlier above)
+# (All security suite routes are registered earlier above)
 # =========================================================
-
-
-@app.post("/api/security/signature/sign")
-async def api_security_signature_sign(request: Request):
-    """
-    Signs any arbitrary JSON/string payload using server-side HMAC-SHA256.
-    """
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-    payload = body.get("payload", "")
-    secret = body.get("secret")
-    sig = calculate_hmac_signature(payload, secret)
-    return {
-        "success": True,
-        "signature": sig,
-        "algorithm": "HMAC-SHA256"
-    }
-
-
-@app.post("/api/security/signature/verify")
-async def api_security_signature_verify(request: Request):
-    """
-    Constant-time verification of payload against supplied HMAC signature.
-    """
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-    payload = body.get("payload", "")
-    signature = body.get("signature", "")
-    secret = body.get("secret")
-    valid = verify_hmac_signature(payload, signature, secret)
-    return {
-        "success": True,
-        "valid": valid
-    }
-
-
-@app.post("/api/telemetry")
-async def api_telemetry_iot(request: Request):
-    """
-    Zero-Trust Mini-mTLS Gateway endpoint for IoT river gauges and weather stations.
-    Enforces IP subnet allowlisting and HMAC-SHA256 hardware auth via X-Sensor-Auth.
-    """
-    client_ip = extract_client_ip(request)
-    if not is_sensor_ip_allowlisted(client_ip):
-        return JSONResponse(
-            status_code=403,
-            content={
-                "error": f"Forbidden: Sensor IP '{client_ip}' is not in allowlisted IoT subnets.",
-                "code": "UNAUTHORIZED_SENSOR_IP",
-                "security_layer": "Zero-Trust Mini-mTLS Gateway"
-            }
-        )
-
-    raw_body = await request.body()
-    auth_header = request.headers.get("x-sensor-auth") or request.headers.get("X-Sensor-Auth")
-
-    if not auth_header or not verify_sensor_signature(raw_body, auth_header):
-        return JSONResponse(
-            status_code=401,
-            content={
-                "error": "Unauthorized: Invalid or missing X-Sensor-Auth hardware signature.",
-                "code": "INVALID_SENSOR_SIGNATURE",
-                "security_layer": "Zero-Trust Mini-mTLS Gateway"
-            }
-        )
-
-    try:
-        data = json.loads(raw_body.decode("utf-8")) if raw_body else {}
-    except Exception:
-        data = {}
-
-    return {
-        "success": True,
-        "message": "Telemetry accepted & verified via Zero-Trust Mini-mTLS Gateway",
-        "sensor_id": data.get("sensor_id", "UNKNOWN"),
-        "station_name": data.get("station_name", "Unknown Station"),
-        "water_level_m": data.get("water_level_m"),
-        "danger_level_m": data.get("danger_level_m"),
-        "flow_velocity_mps": data.get("flow_velocity_mps"),
-        "received_at": datetime.now(timezone.utc).isoformat()
-    }
-
-
-CITY_COORDINATES_MAP = {
-    "delhi": (28.6139, 77.2090),
-    "london": (51.5074, -0.1278),
-    "new york": (40.7128, -74.0060),
-    "tokyo": (35.6762, 139.6503),
-    "mumbai": (19.0760, 72.8777),
-    "joshimath": (30.5564, 79.5670),
-    "varanasi": (25.3176, 82.9739),
-    "rishikesh": (30.0869, 78.2676),
-    "haridwar": (29.9457, 78.1642),
-    "kedarnath": (30.7352, 79.0669)
-}
-
-
-@app.post("/api/security/simulate-impossible-travel")
-async def api_security_simulate_impossible_travel(request: Request):
-    """
-    Demonstrates kinematics-based Impossible Travel token revocation.
-    """
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-
-    token = body.get("token", f"tok_sim_{int(time.time())}")
-    origin_city = str(body.get("origin_city", "Delhi"))
-    jump_city = str(body.get("jump_city", "London"))
-    elapsed_minutes = float(body.get("elapsed_minutes", 5.0))
-
-    orig_coords = CITY_COORDINATES_MAP.get(origin_city.lower(), (28.6139, 77.2090))
-    jump_coords = CITY_COORDINATES_MAP.get(jump_city.lower(), (51.5074, -0.1278))
-
-    now = time.time()
-    prev_time = now - (elapsed_minutes * 60.0)
-
-    # Preset origin location
-    ACTIVE_SESSION_LOCATIONS[token] = {
-        "lat": orig_coords[0],
-        "lon": orig_coords[1],
-        "timestamp": prev_time,
-        "city": origin_city
-    }
-
-    is_impossible, details = check_impossible_travel(
-        token=token,
-        current_lat=jump_coords[0],
-        current_lon=jump_coords[1],
-        timestamp=now,
-        city_hint=jump_city
-    )
-
-    dist_km = haversine_distance_km(orig_coords[0], orig_coords[1], jump_coords[0], jump_coords[1])
-    delta_hours = max(0.0001, (elapsed_minutes * 60.0) / 3600.0)
-    speed_kmh = round(dist_km / delta_hours, 1)
-
-    return {
-        "success": True,
-        "is_impossible_travel": is_impossible,
-        "calculated_velocity_kmh": speed_kmh,
-        "distance_km": dist_km,
-        "session_killed": is_impossible,
-        "token": token,
-        "details": details
-    }
-
-
-@app.post("/api/security/fle/encrypt")
-async def api_security_fle_encrypt(request: Request):
-    """Encrypt field or record with AES-256-GCM."""
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-    val = body.get("value")
-    rec = body.get("record")
-    if val is not None:
-        return {"success": True, "encrypted": encrypt_field(val)}
-    if rec is not None:
-        return {"success": True, "record": encrypt_record(rec)}
-    return JSONResponse(status_code=400, content={"error": "Provide 'value' or 'record'"})
-
-
-@app.post("/api/security/fle/decrypt")
-async def api_security_fle_decrypt(request: Request):
-    """Decrypt field or record with AES-256-GCM."""
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-    val = body.get("value")
-    rec = body.get("record")
-    if val is not None:
-        return {"success": True, "decrypted": decrypt_field(val)}
-    if rec is not None:
-        return {"success": True, "record": decrypt_record(rec)}
-    return JSONResponse(status_code=400, content={"error": "Provide 'value' or 'record'"})
-
 
 
 # Create/upgrade feature tables after all helper definitions are available.
 create_feature_tables()
-
-# =========================================================
-# STATIC FRONTEND MOUNT FOR DIRECT LOCAL / MOBILE BROWSING
-# =========================================================
-_FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
-if os.path.isdir(_FRONTEND_DIR):
-    app.mount("/frontend", StaticFiles(directory=_FRONTEND_DIR, html=True), name="frontend")
-
-    @app.get("/")
-    async def root_redirect():
-        return RedirectResponse(url="/frontend/index.html")
 
 
 if __name__ == "__main__":
