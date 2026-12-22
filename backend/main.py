@@ -5,15 +5,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 import tempfile
-# pyrefly: ignore [missing-import]
 try:
+    # pyrefly: ignore [missing-import]
     import rasterio
+    # pyrefly: ignore [missing-import]
     from rasterio.warp import transform as raster_transform
 except ImportError:
     rasterio = None
     raster_transform = None
 import os
 import sys
+import time
 import uuid
 import math
 import smtplib
@@ -69,6 +71,7 @@ try:
         haversine_distance_km,
         check_impossible_travel,
         ImpossibleTravelMiddleware,
+        ACTIVE_SESSION_LOCATIONS,
         encrypt_field,
         decrypt_field,
         encrypt_record,
@@ -86,6 +89,7 @@ except ImportError:
         haversine_distance_km,
         check_impossible_travel,
         ImpossibleTravelMiddleware,
+        ACTIVE_SESSION_LOCATIONS,
         encrypt_field,
         decrypt_field,
         encrypt_record,
@@ -6833,50 +6837,8 @@ def api_fle_db_dump_live():
 
 # =========================================================
 # AAPDASETU UNIFIED SECURITY SUITE API ENDPOINTS
+# (Note: /api/security/suite/status is registered earlier above)
 # =========================================================
-
-@app.get("/api/security/suite/status")
-def api_security_suite_status():
-    """
-    Returns live health & status of all 5 security layers in AapdaSetu Python runtime.
-    """
-    return {
-        "status": "HEALTHY",
-        "runtime": "Python 3 / FastAPI",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "layers": {
-            "layer_1_hmac_signature": {
-                "status": "ACTIVE",
-                "name": "HMAC-SHA256 Request Signature Verification",
-                "header": "X-Signature",
-                "description": "Protects POST/PUT payloads against in-flight tampering"
-            },
-            "layer_2_content_security_policy": {
-                "status": "ACTIVE",
-                "name": "Content-Security-Policy & Hardening Headers",
-                "header": "Content-Security-Policy, X-Frame-Options, X-Content-Type-Options",
-                "description": "Prevents XSS, Clickjacking, MIME-sniffing, and rogue script injection"
-            },
-            "layer_3_zero_trust_mini_mtls": {
-                "status": "ACTIVE",
-                "name": "Zero-Trust Mini-mTLS Gateway for IoT Sensors",
-                "header": "X-Sensor-Auth",
-                "description": "Layer 7 hardware HMAC signature and strict IP allowlisting"
-            },
-            "layer_4_physics_impossible_travel": {
-                "status": "ACTIVE",
-                "name": "Physics-Based Impossible Travel Defense",
-                "header": "X-Session-Token, X-Client-Lat, X-Client-Lon",
-                "description": "Haversine kinematics to detect account/token hijacking (>950 km/h)"
-            },
-            "layer_5_field_level_encryption": {
-                "status": "ACTIVE",
-                "name": "AES-256-GCM Field-Level Encryption (FLE)",
-                "cipher": "AES-256-GCM Authenticated Encryption",
-                "description": "Secures sensitive PII against raw database dump exposure"
-            }
-        }
-    }
 
 
 @app.post("/api/security/signature/sign")
@@ -7000,7 +6962,6 @@ async def api_security_simulate_impossible_travel(request: Request):
     prev_time = now - (elapsed_minutes * 60.0)
 
     # Preset origin location
-    from backend.security_middleware import ACTIVE_SESSION_LOCATIONS
     ACTIVE_SESSION_LOCATIONS[token] = {
         "lat": orig_coords[0],
         "lon": orig_coords[1],
