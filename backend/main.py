@@ -137,11 +137,12 @@ async def security_headers_middleware(request: Request, call_next):
     response = await call_next(request)
     csp_policy = (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://unpkg.com; "
-        "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; "
+        "script-src 'self' 'unsafe-inline' https://unpkg.com https://accounts.google.com; "
+        "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://accounts.google.com; "
         "font-src 'self' https://fonts.gstatic.com data:; "
-        "img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.de https://*.tile.openstreetmap.org https://*.openstreetmap.org https://api.qrserver.com https://worldview.earthdata.nasa.gov; "
-        "connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 https://api.search.tinyfish.ai https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://api.web3forms.com https://formsubmit.co; "
+        "frame-src 'self' https://accounts.google.com; "
+        "img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.de https://*.tile.openstreetmap.org https://*.openstreetmap.org https://api.qrserver.com https://worldview.earthdata.nasa.gov https://lh3.googleusercontent.com; "
+        "connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 https://accounts.google.com https://oauth2.googleapis.com https://api.search.tinyfish.ai https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://api.web3forms.com https://formsubmit.co; "
         "object-src 'none'; "
         "base-uri 'self';"
     )
@@ -462,11 +463,46 @@ create_vehicle_bookings_table()
 def home(request: Request):
     accept = request.headers.get("accept", "")
     if "text/html" in accept:
-        return RedirectResponse(url="/frontend/index.html")
+        return RedirectResponse(url="/frontend/login.html")
     return {
         "project": "AapdaSetu",
         "status": "Backend is running"
     }
+
+
+@app.get("/login")
+def route_login():
+    return RedirectResponse(url="/frontend/login.html")
+
+
+@app.get("/download/apk")
+@app.get("/downloads/APDASETU.apk")
+def route_download_apk():
+    apk_path = os.path.join(_frontend_dir, "downloads", "APDASETU.apk")
+    if os.path.isfile(apk_path):
+        return FileResponse(
+            apk_path,
+            media_type="application/vnd.android.package-archive",
+            filename="APDASETU.apk",
+        )
+    raise HTTPException(status_code=404, detail="APDASETU APK file not found on server.")
+
+
+@app.get("/login")
+def route_login():
+    return RedirectResponse(url="/frontend/login.html")
+
+
+@app.get("/download/apk")
+def route_download_apk():
+    apk_path = os.path.join(_frontend_dir, "downloads", "APDASETU.apk")
+    if os.path.isfile(apk_path):
+        return FileResponse(
+            apk_path,
+            media_type="application/vnd.android.package-archive",
+            filename="APDASETU.apk",
+        )
+    raise HTTPException(status_code=404, detail="APDASETU APK file not found on server.")
 
 
 # Direct Clean URLs for all AapdaSetu platform pages
@@ -6836,6 +6872,20 @@ def api_fle_db_dump_live():
 
 # Create/upgrade feature tables after all helper definitions are available.
 create_feature_tables()
+
+# =========================================================
+# APDASETU MYSQL AUTHENTICATION MODULE (/api/v2/auth/*)
+# Added separately so existing endpoints & PostgreSQL features remain untouched.
+# =========================================================
+try:
+    from backend.auth_router import router as _auth_v2_router
+    from backend.auth_db import init_auth_tables as _init_auth_tables
+except ImportError:
+    from auth_router import router as _auth_v2_router
+    from auth_db import init_auth_tables as _init_auth_tables
+
+app.include_router(_auth_v2_router)
+_init_auth_tables()
 
 
 if __name__ == "__main__":

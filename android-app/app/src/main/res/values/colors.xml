@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_navy">#0B1120</color>
+    <color name="brand_navy_dark">#070D19</color>
+    <color name="brand_blue">#1677FF</color>
+    <color name="brand_teal">#0FA98C</color>
+    <color name="brand_red">#DC2626</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_muted">#94A3B8</color>
+</resources>

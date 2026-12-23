@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">APDASETU</string>
+    <string name="offline_title">No Internet Connection</string>
+    <string name="offline_subtitle">Please check your mobile data or Wi-Fi connection. In a life-threatening emergency, you can dial 112 directly without internet.</string>
+    <string name="retry_label">Retry Connection</string>
+    <string name="call_112_label">Call Emergency 112</string>
+    <string name="exit_prompt">Press Back again to exit APDASETU</string>
+</resources>

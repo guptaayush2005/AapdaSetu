@@ -461,9 +461,33 @@ document.addEventListener("DOMContentLoaded", () => {
     menuBtn.addEventListener("click", toggleMobileNav);
   }
 
-  // Initialize Auth Header, Login Modal, Dam Alerts, and Mobile Bottom Nav
+  // Global Auth Gate: show Sign In / Register page first when user is not signed in
+  const _pathNow = (window.location.pathname || "").toLowerCase();
+  const _isPublicAuthPage =
+    _pathNow.includes("login.html") ||
+    _pathNow.includes("verify-email.html") ||
+    _pathNow.includes("reset-password.html") ||
+    _pathNow === "/login" ||
+    _pathNow === "/verify-email" ||
+    _pathNow === "/reset-password";
+
+  if (!_isPublicAuthPage && !getCurrentUser()) {
+    (async () => {
+      const restored = await tryCheckServerSessionSilent();
+      if (!restored) {
+        const nextPage = window.location.pathname.split("/").pop() || "index.html";
+        window.location.replace(`login.html?next=${encodeURIComponent(nextPage + window.location.search)}`);
+      }
+    })();
+    return;
+  }
+
+  // Initialize Auth Header, Login Modal, Persistent Auth Session, Dam Alerts, and Mobile Bottom Nav
   initAuthUI();
   initLoginModal();
+  if (!_isPublicAuthPage && typeof restorePersistentAuthSession === "function") {
+    restorePersistentAuthSession();
+  }
   checkActiveDamAlerts();
   initMobileBottomBar();
 });
@@ -514,6 +538,26 @@ function getCurrentUser() {
   }
 }
 
+function getStoredAuthTokens() {
+  try {
+    return {
+      accessToken: localStorage.getItem("apdaAccessToken") || "",
+      refreshToken: localStorage.getItem("apdaRefreshToken") || ""
+    };
+  } catch (e) {
+    return { accessToken: "", refreshToken: "" };
+  }
+}
+
+function setStoredAuthTokens(accessToken, refreshToken) {
+  try {
+    if (accessToken) localStorage.setItem("apdaAccessToken", accessToken);
+    else localStorage.removeItem("apdaAccessToken");
+    if (refreshToken) localStorage.setItem("apdaRefreshToken", refreshToken);
+    else localStorage.removeItem("apdaRefreshToken");
+  } catch (e) {}
+}
+
 function setCurrentUser(user) {
   if (user) {
     localStorage.setItem("aapdaCurrentUser", JSON.stringify(user));
@@ -526,11 +570,111 @@ function setCurrentUser(user) {
   initAuthUI();
 }
 
-function logout() {
+async function logout() {
   const u = getCurrentUser();
+  const tokens = getStoredAuthTokens();
+  // Revoke persistent backend session if this is a v2 authenticated account
+  if (u && u.auth_v2) {
+    try {
+      await fetch(`${API_BASE}/api/v2/auth/logout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(tokens.accessToken ? { "Authorization": `Bearer ${tokens.accessToken}` } : {})
+        },
+        credentials: "include",
+        body: JSON.stringify({ refresh_token: tokens.refreshToken || null }),
+        signal: AbortSignal.timeout(4000)
+      });
+    } catch (e) {}
+  }
+  setStoredAuthTokens("", "");
   setCurrentUser(null);
   showToast(`Logged out ${u ? u.display_name || u.username : ''}`, "info");
-  setTimeout(() => window.location.reload(), 500);
+  setTimeout(() => { window.location.replace("login.html"); }, 450);
+}
+
+async function tryCheckServerSessionSilent() {
+  const tokens = getStoredAuthTokens();
+  try {
+    const meRes = await fetch(`${API_BASE}/api/v2/auth/me`, {
+      method: "GET",
+      credentials: "include",
+      headers: tokens.accessToken ? { "Authorization": `Bearer ${tokens.accessToken}` } : {},
+      signal: AbortSignal.timeout(3500)
+    });
+    if (meRes.ok) {
+      const meData = await meRes.json();
+      if (meData.user) {
+        const u = { ...meData.user, auth_v2: true };
+        setCurrentUser(u);
+        return u;
+      }
+    }
+    if (meRes.status === 401 && tokens.refreshToken) {
+      const refRes = await fetch(`${API_BASE}/api/v2/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: tokens.refreshToken }),
+        signal: AbortSignal.timeout(4000)
+      });
+      if (refRes.ok) {
+        const refData = await refRes.json();
+        setStoredAuthTokens(refData.access_token, refData.refresh_token);
+        if (refData.user) {
+          const u = { ...refData.user, auth_v2: true };
+          setCurrentUser(u);
+          return u;
+        }
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function restorePersistentAuthSession() {
+  const tokens = getStoredAuthTokens();
+  const existingUser = getCurrentUser();
+  // Preserve legacy demo sessions (kausha123 / ayush) untouched
+  if (existingUser && !existingUser.auth_v2) return;
+  if (!tokens.accessToken && !tokens.refreshToken && !existingUser) return;
+
+  try {
+    const meRes = await fetch(`${API_BASE}/api/v2/auth/me`, {
+      method: "GET",
+      credentials: "include",
+      headers: tokens.accessToken ? { "Authorization": `Bearer ${tokens.accessToken}` } : {},
+      signal: AbortSignal.timeout(4000)
+    });
+    if (meRes.ok) {
+      const meData = await meRes.json();
+      if (meData.user) {
+        setCurrentUser({ ...meData.user, auth_v2: true });
+      }
+      return;
+    }
+    if (meRes.status === 401 && tokens.refreshToken) {
+      const refRes = await fetch(`${API_BASE}/api/v2/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: tokens.refreshToken }),
+        signal: AbortSignal.timeout(5000)
+      });
+      if (refRes.ok) {
+        const refData = await refRes.json();
+        setStoredAuthTokens(refData.access_token, refData.refresh_token);
+        if (refData.user) setCurrentUser({ ...refData.user, auth_v2: true });
+        return;
+      }
+      // Refresh token revoked/expired: clear local auth state cleanly
+      setStoredAuthTokens("", "");
+      setCurrentUser(null);
+    }
+  } catch (e) {
+    // Keep cached user profile when offline (e.g., Android device in poor connectivity)
+  }
 }
 
 function initAuthUI() {
@@ -548,10 +692,15 @@ function initAuthUI() {
 
   if (user) {
     const isAdmin = user.role === "ADMIN";
+    const labelName = user.display_name || user.full_name || user.username || "User";
+    const shortName = labelName.split(" ")[0];
+    const verifyDot = (user.auth_v2 && !user.is_email_verified)
+      ? `<span title="Email not verified yet — tap to resend" onclick="resendMyVerificationEmail()" style="cursor:pointer;color:#fbbf24;font-size:0.75rem;margin-left:2px;">⚠</span>`
+      : "";
     authWrap.innerHTML = `
-      <div class="auth-user-badge ${isAdmin ? 'admin' : 'citizen'}">
+      <div class="auth-user-badge ${isAdmin ? 'admin' : 'citizen'}" title="${user.email || labelName}">
         <span>${isAdmin ? '🛡️' : '👤'}</span>
-        <span>${user.username}</span>
+        <span>${shortName}</span>${verifyDot}
       </div>
       ${isAdmin ? '<a href="admin.html" class="auth-nav-btn" style="background:#dc2626;">EOC Admin</a>' : ''}
       <button onclick="logout()" class="auth-nav-btn" title="Logout" style="padding:6px 10px;font-size:0.75rem;">
@@ -560,7 +709,7 @@ function initAuthUI() {
     `;
   } else {
     authWrap.innerHTML = `
-      <button onclick="openLoginModal()" class="auth-nav-btn">
+      <button onclick="openLoginModal('signin')" class="auth-nav-btn">
         <span>🔑 Login</span>
       </button>
     `;
@@ -575,6 +724,132 @@ function initAuthUI() {
   }
 }
 
+async function resendMyVerificationEmail() {
+  const user = getCurrentUser();
+  if (!user || !user.email) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/auth/resend-verification`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: user.email })
+    });
+    const data = await res.json();
+    showToast(data.message || "Verification email requested.", "info");
+  } catch (err) {
+    showToast("Could not send verification email right now.", "error");
+  }
+}
+
+let _googleScriptPromise = null;
+let _googleClientIdCache = null;
+
+function _loadGoogleIdentityScript() {
+  if (_googleScriptPromise) return _googleScriptPromise;
+  _googleScriptPromise = new Promise((resolve, reject) => {
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      resolve();
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client";
+    s.async = true;
+    s.defer = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("Could not load Google Sign-In SDK"));
+    document.head.appendChild(s);
+  });
+  return _googleScriptPromise;
+}
+
+async function initGoogleSignInButton() {
+  const slot = document.getElementById("googleSignInSlot");
+  const hint = document.getElementById("googleSignInHint");
+  if (!slot) return;
+
+  const isAndroidWebView = /APDASETUAndroid/i.test(navigator.userAgent || "") || Boolean(window.AndroidBridge);
+  if (isAndroidWebView) {
+    slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="openGoogleSignInHint()">
+      <span>G</span><span>Continue with Google</span>
+    </button>`;
+    if (hint) hint.textContent = "Google Sign-In uses your device browser / native OAuth when configured.";
+    return;
+  }
+
+  try {
+    if (_googleClientIdCache === null) {
+      const res = await fetch(`${API_BASE}/api/v2/auth/google/config`, { signal: AbortSignal.timeout(4000) });
+      if (res.ok) {
+        const cfg = await res.json();
+        _googleClientIdCache = cfg.enabled ? cfg.client_id : "";
+      } else {
+        _googleClientIdCache = "";
+      }
+    }
+
+    if (!_googleClientIdCache) {
+      slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="showToast('Google OAuth Client ID is not configured on the server yet (set GOOGLE_CLIENT_ID).', 'warning')">
+        <span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span>
+      </button>`;
+      if (hint) hint.textContent = "";
+      return;
+    }
+
+    await _loadGoogleIdentityScript();
+    slot.innerHTML = "";
+    window.google.accounts.id.initialize({
+      client_id: _googleClientIdCache,
+      callback: handleGoogleCredentialResponse,
+      auto_select: false,
+      cancel_on_tap_outside: true
+    });
+    window.google.accounts.id.renderButton(slot, {
+      theme: "outline",
+      size: "large",
+      shape: "pill",
+      width: 340,
+      text: "continue_with"
+    });
+    if (hint) hint.textContent = "";
+  } catch (err) {
+    slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="showToast('Google Sign-In unavailable offline. Use email login.', 'warning')">
+      <span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span>
+    </button>`;
+  }
+}
+
+function openGoogleSignInHint() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === "function") {
+    showToast("Opening Google Sign-In in secure browser...", "info");
+    window.AndroidBridge.openExternalUrl(`${window.location.origin}/frontend/index.html?openAuth=signin`);
+  } else {
+    showToast("Configure GOOGLE_CLIENT_ID on backend and open in browser for OAuth 2.0.", "info");
+  }
+}
+
+async function handleGoogleCredentialResponse(googleResponse) {
+  if (!googleResponse || !googleResponse.credential) {
+    showToast("Google Sign-In did not return a valid token.", "error");
+    return;
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ credential: googleResponse.credential }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Google Sign-In failed");
+    setStoredAuthTokens(data.access_token, data.refresh_token);
+    setCurrentUser({ ...data.user, auth_v2: true });
+    closeLoginModal();
+    showToast(`Welcome${data.is_new_user ? '' : ' back'}, ${data.user.display_name}!`, "success");
+  } catch (err) {
+    showToast(err.message || "Google Sign-In failed", "error");
+  }
+}
+
 function initLoginModal() {
   if (document.getElementById("authModalBackdrop")) return;
 
@@ -582,54 +857,156 @@ function initLoginModal() {
   modal.id = "authModalBackdrop";
   modal.className = "auth-modal-backdrop";
   modal.innerHTML = `
-    <div class="auth-modal-card">
-      <div class="auth-tab-row">
-        <button class="auth-tab-btn active" id="tabCitizenBtn" onclick="switchAuthTab('citizen')">
-          👤 Citizen Login
+    <div class="auth-modal-card" style="max-height:92vh;overflow-y:auto;">
+      <div class="auth-tab-row auth-tab-row-3">
+        <button class="auth-tab-btn active" id="tabSigninBtn" onclick="switchAuthTab('signin')">
+          🔐 Sign In
         </button>
-        <button class="auth-tab-btn" id="tabAdminBtn" onclick="switchAuthTab('admin')">
-          🛡️ Admin EOC Login
+        <button class="auth-tab-btn" id="tabRegisterBtn" onclick="switchAuthTab('register')">
+          ✨ Register
+        </button>
+        <button class="auth-tab-btn" id="tabDemoBtn" onclick="switchAuthTab('citizen')">
+          🛡️ EOC / Demo
         </button>
       </div>
 
       <div class="auth-body">
-        <h3 id="authTitle" style="color:var(--navy);font-size:1.2rem;margin:0 0 6px;font-family:'Outfit',sans-serif;">
-          Citizen Access
-        </h3>
-        <p id="authSubtitle" style="color:var(--text-muted);font-size:0.8rem;margin:0 0 16px;">
-          Log in for zero-click instant rescue and personalized family emergency updates.
-        </p>
-
-        <form id="authLoginForm" onsubmit="handleAuthSubmit(event)">
-          <div style="display:flex;flex-direction:column;gap:12px;">
-            <div>
-              <label style="font-size:0.75rem;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">User / Admin ID</label>
-              <input type="text" id="authUsernameInput" class="form-input" placeholder="e.g. kausha123" required>
-            </div>
-            <div>
-              <label style="font-size:0.75rem;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">Password</label>
-              <input type="password" id="authPasswordInput" class="form-input" placeholder="Enter password" required>
-            </div>
-
-            <button type="submit" id="authSubmitBtn" class="btn-primary" style="width:100%;height:46px;margin-top:6px;">
-              <span>Sign In 🚀</span>
-            </button>
-          </div>
-        </form>
-
-        <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
-          <div style="font-size:0.75rem;font-weight:700;color:#64748b;margin-bottom:4px;">⚡ 1-Click Quick Demo Fill:</div>
-          <button type="button" class="quick-demo-pill" onclick="fillDemoCredentials('citizen')">
-            👤 Citizen: <strong>kausha123 / 123</strong>
-          </button>
-          <button type="button" class="quick-demo-pill" onclick="fillDemoCredentials('admin')">
-            🛡️ Admin: <strong>ayush / 123</strong>
-          </button>
-        </div>
-
-        <button onclick="closeLoginModal()" style="position:absolute;top:14px;right:16px;border:0;background:transparent;font-size:1.2rem;color:#94a3b8;cursor:pointer;">
+        <button onclick="closeLoginModal()" aria-label="Close" style="position:absolute;top:12px;right:14px;border:0;background:transparent;font-size:1.2rem;color:#94a3b8;cursor:pointer;z-index:2;">
           ✕
         </button>
+
+        <!-- PANEL 1: Email + Password Sign In + Google -->
+        <div id="authPanelSignin">
+          <h3 style="color:var(--navy);font-size:1.2rem;margin:0 0 4px;font-family:'Outfit',sans-serif;">
+            Welcome to APDASETU
+          </h3>
+          <p style="color:var(--text-muted);font-size:0.8rem;margin:0 0 14px;">
+            Sign in with your verified email or Google account for persistent access.
+          </p>
+
+          <form id="authEmailLoginForm" onsubmit="handleEmailLoginSubmit(event)">
+            <div style="display:flex;flex-direction:column;gap:11px;">
+              <div>
+                <label class="auth-field-label">Email Address</label>
+                <input type="email" id="signinEmailInput" class="form-input" placeholder="you@example.com" autocomplete="email" required>
+              </div>
+              <div>
+                <label class="auth-field-label">Password</label>
+                <input type="password" id="signinPasswordInput" class="form-input" placeholder="Enter your password" autocomplete="current-password" required>
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button type="button" class="auth-link-btn" onclick="switchAuthTab('forgot')">Forgot Password?</button>
+              </div>
+              <button type="submit" id="emailSigninBtn" class="btn-primary" style="width:100%;height:44px;">
+                <span>Sign In Securely 🚀</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="auth-divider"><span>OR</span></div>
+          <div id="googleSignInSlot" style="display:flex;justify-content:center;"></div>
+          <p id="googleSignInHint" style="font-size:0.72rem;color:#64748b;text-align:center;margin:6px 0 0;"></p>
+        </div>
+
+        <!-- PANEL 2: Registration -->
+        <div id="authPanelRegister" style="display:none;">
+          <h3 style="color:var(--navy);font-size:1.2rem;margin:0 0 4px;font-family:'Outfit',sans-serif;">
+            Create APDASETU Account
+          </h3>
+          <p style="color:var(--text-muted);font-size:0.8rem;margin:0 0 14px;">
+            Register for persistent family check-ins, SOS alerts, and personalized safety tools.
+          </p>
+
+          <form id="authRegisterForm" onsubmit="handleRegisterSubmit(event)">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div>
+                <label class="auth-field-label">Full Name</label>
+                <input type="text" id="regNameInput" class="form-input" placeholder="e.g. Ayush Gupta" autocomplete="name" required>
+              </div>
+              <div>
+                <label class="auth-field-label">Email Address</label>
+                <input type="email" id="regEmailInput" class="form-input" placeholder="you@example.com" autocomplete="email" required>
+              </div>
+              <div>
+                <label class="auth-field-label">Mobile Number</label>
+                <input type="tel" id="regPhoneInput" class="form-input" placeholder="+91 98765 43210" autocomplete="tel" required>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label class="auth-field-label">Password</label>
+                  <input type="password" id="regPasswordInput" class="form-input" placeholder="Min 8 chars" autocomplete="new-password" minlength="8" required>
+                </div>
+                <div>
+                  <label class="auth-field-label">Confirm Password</label>
+                  <input type="password" id="regConfirmInput" class="form-input" placeholder="Repeat password" autocomplete="new-password" minlength="8" required>
+                </div>
+              </div>
+              <button type="submit" id="registerSubmitBtn" class="btn-primary" style="width:100%;height:44px;margin-top:4px;">
+                <span>Create Account & Verify Email</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- PANEL 3: Forgot Password -->
+        <div id="authPanelForgot" style="display:none;">
+          <h3 style="color:var(--navy);font-size:1.2rem;margin:0 0 4px;font-family:'Outfit',sans-serif;">
+            Reset Your Password
+          </h3>
+          <p style="color:var(--text-muted);font-size:0.8rem;margin:0 0 14px;">
+            Enter your registered email address. We will send a secure password reset link.
+          </p>
+          <form id="authForgotForm" onsubmit="handleForgotPasswordSubmit(event)">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <label class="auth-field-label">Registered Email</label>
+                <input type="email" id="forgotEmailInput" class="form-input" placeholder="you@example.com" required>
+              </div>
+              <button type="submit" id="forgotSubmitBtn" class="btn-primary" style="width:100%;height:44px;">
+                Send Reset Link
+              </button>
+              <button type="button" class="auth-link-btn" style="align-self:center;" onclick="switchAuthTab('signin')">
+                ← Back to Sign In
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- PANEL 4: Existing Citizen / Admin EOC Demo Access (Preserved) -->
+        <div id="authPanelDemo" style="display:none;">
+          <h3 id="authTitle" style="color:var(--navy);font-size:1.15rem;margin:0 0 4px;font-family:'Outfit',sans-serif;">
+            EOC Authority / Demo Access
+          </h3>
+          <p id="authSubtitle" style="color:var(--text-muted);font-size:0.8rem;margin:0 0 14px;">
+            Authorized access for Dam Gate Broadcasts, NDRF Dispatch & quick demo.
+          </p>
+
+          <form id="authLoginForm" onsubmit="handleAuthSubmit(event)">
+            <div style="display:flex;flex-direction:column;gap:11px;">
+              <div>
+                <label class="auth-field-label">User / Admin ID</label>
+                <input type="text" id="authUsernameInput" class="form-input" placeholder="e.g. kausha123" required>
+              </div>
+              <div>
+                <label class="auth-field-label">Password</label>
+                <input type="password" id="authPasswordInput" class="form-input" placeholder="Enter password" required>
+              </div>
+              <button type="submit" id="authSubmitBtn" class="btn-primary" style="width:100%;height:44px;margin-top:4px;">
+                <span>Sign In 🚀</span>
+              </button>
+            </div>
+          </form>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+            <div style="font-size:0.75rem;font-weight:700;color:#64748b;margin-bottom:4px;">⚡ 1-Click Quick Fill:</div>
+            <button type="button" class="quick-demo-pill" onclick="fillDemoCredentials('citizen')">
+              👤 Citizen: <strong>kausha123 / 123</strong>
+            </button>
+            <button type="button" class="quick-demo-pill" onclick="fillDemoCredentials('admin')">
+              🛡️ Admin: <strong>ayush / 123</strong>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   `;
@@ -639,11 +1016,18 @@ function initLoginModal() {
   modal.addEventListener("click", (e) => {
     if (e.target === modal) closeLoginModal();
   });
+
+  // Allow direct deep link ?openAuth=signin or ?openAuth=register
+  const params = new URLSearchParams(window.location.search);
+  const autoTab = params.get("openAuth");
+  if (autoTab && ["signin", "register", "forgot", "admin", "citizen"].includes(autoTab)) {
+    setTimeout(() => openLoginModal(autoTab), 150);
+  }
 }
 
-let currentAuthRole = "citizen";
+let currentAuthRole = "signin";
 
-function openLoginModal(role = "citizen") {
+function openLoginModal(role = "signin") {
   const modal = document.getElementById("authModalBackdrop");
   if (modal) {
     modal.classList.add("active");
@@ -658,32 +1042,151 @@ function closeLoginModal() {
 
 function switchAuthTab(role) {
   currentAuthRole = role;
-  const tabCitizen = document.getElementById("tabCitizenBtn");
-  const tabAdmin = document.getElementById("tabAdminBtn");
-  const title = document.getElementById("authTitle");
-  const sub = document.getElementById("authSubtitle");
-  const userInput = document.getElementById("authUsernameInput");
-  const passInput = document.getElementById("authPasswordInput");
+  const tabSignin = document.getElementById("tabSigninBtn");
+  const tabRegister = document.getElementById("tabRegisterBtn");
+  const tabDemo = document.getElementById("tabDemoBtn");
 
-  if (role === "admin") {
-    tabAdmin.classList.add("active");
-    tabCitizen.classList.remove("active");
-    title.textContent = "Disaster Operations Officer (Admin)";
-    sub.textContent = "Authorized access for Dam Gate Broadcasts & NDRF Dispatch.";
-    userInput.value = "ayush";
-    passInput.value = "123";
-  } else {
-    tabCitizen.classList.add("active");
-    tabAdmin.classList.remove("active");
-    title.textContent = "Citizen Portal Access";
-    sub.textContent = "Zero-click instant emergency rescue and family safety.";
-    userInput.value = "kausha123";
-    passInput.value = "123";
+  const panelSignin = document.getElementById("authPanelSignin");
+  const panelRegister = document.getElementById("authPanelRegister");
+  const panelForgot = document.getElementById("authPanelForgot");
+  const panelDemo = document.getElementById("authPanelDemo");
+
+  if (!panelSignin || !panelRegister || !panelForgot || !panelDemo) return;
+
+  [tabSignin, tabRegister, tabDemo].forEach(t => t && t.classList.remove("active"));
+  [panelSignin, panelRegister, panelForgot, panelDemo].forEach(p => { p.style.display = "none"; });
+
+  if (role === "register") {
+    tabRegister && tabRegister.classList.add("active");
+    panelRegister.style.display = "block";
+    return;
   }
+  if (role === "forgot") {
+    tabSignin && tabSignin.classList.add("active");
+    panelForgot.style.display = "block";
+    return;
+  }
+  if (role === "admin" || role === "citizen") {
+    tabDemo && tabDemo.classList.add("active");
+    panelDemo.style.display = "block";
+    const title = document.getElementById("authTitle");
+    const sub = document.getElementById("authSubtitle");
+    const userInput = document.getElementById("authUsernameInput");
+    const passInput = document.getElementById("authPasswordInput");
+    if (role === "admin") {
+      if (title) title.textContent = "Disaster Operations Officer (Admin)";
+      if (sub) sub.textContent = "Authorized access for Dam Gate Broadcasts & NDRF Dispatch.";
+      if (userInput) userInput.value = "ayush";
+      if (passInput) passInput.value = "123";
+    } else {
+      if (title) title.textContent = "Citizen Demo Access";
+      if (sub) sub.textContent = "Quick demo login for zero-click rescue and family safety.";
+      if (userInput) userInput.value = "kausha123";
+      if (passInput) passInput.value = "123";
+    }
+    return;
+  }
+
+  tabSignin && tabSignin.classList.add("active");
+  panelSignin.style.display = "block";
+  initGoogleSignInButton();
 }
 
 function fillDemoCredentials(role) {
   switchAuthTab(role);
+}
+
+async function handleEmailLoginSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById("signinEmailInput").value.trim();
+  const password = document.getElementById("signinPasswordInput").value;
+  const btn = document.getElementById("emailSigninBtn");
+
+  btn.disabled = true;
+  btn.innerHTML = "⏳ Signing in...";
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ email, password }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Invalid email or password");
+    setStoredAuthTokens(data.access_token, data.refresh_token);
+    setCurrentUser({ ...data.user, auth_v2: true });
+    closeLoginModal();
+    showToast(`Welcome back, ${data.user.display_name}!`, "success");
+  } catch (err) {
+    showToast(err.message || "Could not sign in right now.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "<span>Sign In Securely 🚀</span>";
+  }
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  const full_name = document.getElementById("regNameInput").value.trim();
+  const email = document.getElementById("regEmailInput").value.trim();
+  const mobile_number = document.getElementById("regPhoneInput").value.trim();
+  const password = document.getElementById("regPasswordInput").value;
+  const confirm_password = document.getElementById("regConfirmInput").value;
+  const btn = document.getElementById("registerSubmitBtn");
+
+  if (password !== confirm_password) {
+    showToast("Password and Confirm Password do not match.", "error");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = "⏳ Creating account...";
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ full_name, email, mobile_number, password, confirm_password }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Registration failed");
+    setStoredAuthTokens(data.access_token, data.refresh_token);
+    setCurrentUser({ ...data.user, auth_v2: true });
+    closeLoginModal();
+    showToast(data.message || "Account created successfully!", "success");
+  } catch (err) {
+    showToast(err.message || "Could not register right now.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "<span>Create Account & Verify Email</span>";
+  }
+}
+
+async function handleForgotPasswordSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById("forgotEmailInput").value.trim();
+  const btn = document.getElementById("forgotSubmitBtn");
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/auth/forgot-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Could not send reset link");
+    showToast(data.message || "Check your email for the password reset link.", "success");
+    switchAuthTab("signin");
+  } catch (err) {
+    showToast(err.message || "Could not send reset request.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send Reset Link";
+  }
 }
 
 async function handleAuthSubmit(e) {

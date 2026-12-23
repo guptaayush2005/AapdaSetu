@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APDASETU | Email Verification</title>
+  <link rel="stylesheet" href="style.css?v=2.4">
+</head>
+<body style="min-height:100vh;display:grid;place-items:center;background:#0b1120;padding:20px;">
+  <div class="auth-modal-card" style="max-width:440px;padding:32px;text-align:center;">
+    <div id="verifyIcon" style="font-size:3rem;margin-bottom:10px;">⏳</div>
+    <h1 id="verifyTitle" style="color:#0b2341;font-family:'Outfit',sans-serif;font-size:1.45rem;margin:0 0 8px;">Verifying Your Email...</h1>
+    <p id="verifyMessage" style="color:#64748b;font-size:0.9rem;line-height:1.5;margin:0 0 22px;">
+      Please wait while APDASETU confirms your email address.
+    </p>
+    <a href="index.html" class="btn-primary" style="display:inline-flex;align-items:center;justify-content:center;padding:12px 24px;text-decoration:none;">
+      Return to APDASETU
+    </a>
+  </div>
+
+  <script src="app.js?v=2.4"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const token = new URLSearchParams(window.location.search).get("token") || "";
+      const icon = document.getElementById("verifyIcon");
+      const title = document.getElementById("verifyTitle");
+      const msg = document.getElementById("verifyMessage");
+
+      if (!token) {
+        icon.textContent = "❌";
+        title.textContent = "Missing Verification Token";
+        msg.textContent = "Please open the exact verification link sent to your email address.";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v2/auth/verify-email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Verification failed.");
+        icon.textContent = "✅";
+        title.textContent = "Email Verified!";
+        msg.textContent = data.message || "Your APDASETU account email has been verified successfully.";
+      } catch (err) {
+        icon.textContent = "❌";
+        title.textContent = "Verification Failed";
+        msg.textContent = err.message || "The verification link is invalid or expired.";
+      }
+    });
+  </script>
+</body>
+</html>

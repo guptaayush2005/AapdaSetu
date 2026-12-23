@@ -1089,10 +1089,113 @@ h4 {
   margin-top: 6px;
 }
 
+/* Global horizontal-overflow safeguard for mobile responsiveness */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img, canvas, video {
+  max-width: 100%;
+}
+
+/* Tablet hero & auth modal responsive safety */
+@media (max-width: 960px) {
+  .page-hero > div[style*="grid-template-columns:1.15fr 0.85fr"],
+  .page-hero > div[style*="grid-template-columns: 1.15fr 0.85fr"] {
+    grid-template-columns: 1fr !important;
+    gap: 22px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-tab-row-3 .auth-tab-btn {
+    padding: 11px 6px !important;
+    font-size: 0.76rem !important;
+  }
+
+  .auth-body {
+    padding: 18px 14px !important;
+  }
+
+  .auth-body div[style*="grid-template-columns:1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 .quick-demo-pill:hover {
   background: #eff6ff;
   border-color: #93c5fd;
   color: var(--blue-primary);
+}
+
+.auth-tab-row-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.auth-field-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--navy);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.auth-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--blue-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.auth-link-btn:hover {
+  text-decoration: underline;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin: 14px 0 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.auth-divider span {
+  padding: 0 10px;
+}
+
+.auth-google-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.auth-google-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
 }
 
 /* ================= 1-CLICK INSTANT RESCUE SOS ================= */
@@ -2288,6 +2391,8 @@ path.pulse-danger-pin {
   .chat-layout-grid,
   .fleet-radar-grid,
   .lineage-grid,
+  div[style*="grid-template-columns:1.15fr 0.85fr"],
+  div[style*="grid-template-columns: 1.15fr 0.85fr"],
   div[style*="grid-template-columns:1fr 1fr"],
   div[style*="grid-template-columns: 1fr 1fr"],
   div[style*="grid-template-columns:1fr 1fr 1fr"],

@@ -4,14 +4,14 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 30,
-      "excludeFiles": "{.venv/**,frontend/**,data/**,models/**,scratch/**,broadcast_feature/**,*.zip,*.log,cloudflared.exe}"
+      "excludeFiles": "{.venv/**,frontend/**,data/**,models/**,scratch/**,broadcast_feature/**,android-app/**,database/**,alembic/**,*.zip,*.log,*.jks,cloudflared.exe}"
     }
   },
   "routes": [
     {
       "src": "/(.*)",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.arcgisonline.com https://tile.openstreetmap.de https://*.tile.openstreetmap.org https://*.openstreetmap.org https://api.qrserver.com https://worldview.earthdata.nasa.gov https://unpkg.com https://*.unpkg.com; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 http://127.0.0.1:8001 http://localhost:8001 https://api.search.tinyfish.ai https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://*.open-meteo.com https://*.arcgisonline.com https://api.web3forms.com https://formsubmit.co; object-src 'none'; base-uri 'self';",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; frame-src 'self' https://accounts.google.com; img-src 'self' data: blob: https://server.arcgisonline.com https://*.arcgisonline.com https://tile.openstreetmap.de https://*.tile.openstreetmap.org https://*.openstreetmap.org https://api.qrserver.com https://worldview.earthdata.nasa.gov https://unpkg.com https://*.unpkg.com https://lh3.googleusercontent.com; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 http://127.0.0.1:8001 http://localhost:8001 https://accounts.google.com https://oauth2.googleapis.com https://api.search.tinyfish.ai https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://*.open-meteo.com https://*.arcgisonline.com https://api.web3forms.com https://formsubmit.co; object-src 'none'; base-uri 'self';",
         "X-Frame-Options": "DENY",
         "X-Content-Type-Options": "nosniff",
         "X-XSS-Protection": "1; mode=block",
@@ -20,16 +20,43 @@
       "continue": true
     },
     {
+      "src": "/download/apk",
+      "methods": ["GET", "HEAD"],
+      "headers": {
+        "Content-Disposition": "attachment; filename=\"APDASETU.apk\"",
+        "Content-Type": "application/vnd.android.package-archive"
+      },
+      "dest": "/frontend/downloads/APDASETU.apk"
+    },
+    {
+      "src": "/downloads/APDASETU\\.apk",
+      "methods": ["GET", "HEAD"],
+      "headers": {
+        "Content-Disposition": "attachment; filename=\"APDASETU.apk\"",
+        "Content-Type": "application/vnd.android.package-archive"
+      },
+      "dest": "/frontend/downloads/APDASETU.apk"
+    },
+    {
+      "src": "/frontend/downloads/APDASETU\\.apk",
+      "methods": ["GET", "HEAD"],
+      "headers": {
+        "Content-Disposition": "attachment; filename=\"APDASETU.apk\"",
+        "Content-Type": "application/vnd.android.package-archive"
+      },
+      "dest": "/frontend/downloads/APDASETU.apk"
+    },
+    {
       "src": "/frontend/(.*)",
       "dest": "/frontend/$1"
     },
     {
       "src": "/",
       "methods": ["GET", "HEAD"],
-      "dest": "/frontend/index.html"
+      "dest": "/frontend/login.html"
     },
     {
-      "src": "/(admin|alerts|chatbot|community|donation|emergency|family|index|monitoring|prediction|report|rescue|safe-route|weather)",
+      "src": "/(admin|alerts|chatbot|community|donation|emergency|family|index|login|monitoring|prediction|report|rescue|reset-password|safe-route|verify-email|weather)",
       "methods": ["GET", "HEAD"],
       "dest": "/frontend/$1.html"
     },
