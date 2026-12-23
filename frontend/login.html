@@ -306,7 +306,7 @@
                 👤 Citizen: <strong>kausha123 / 123</strong>
               </button>
               <button type="button" class="quick-demo-pill" onclick="fillPageDemo('admin')">
-                🛡️ Admin: <strong>ayush / 123</strong>
+                🛡️ Admin EOC: <strong>ayush123</strong>
               </button>
             </div>
           </div>
@@ -391,8 +391,9 @@
       const t = document.getElementById("pDemoTitle");
       if (role === "admin") {
         if (t) t.textContent = "Admin EOC Login";
-        u.value = "ayush";
-        p.value = "123";
+        u.value = "ayush123";
+        p.value = "";
+        p.focus();
       } else {
         if (t) t.textContent = "Citizen Demo Login";
         u.value = "kausha123";
@@ -612,10 +613,7 @@
           setCurrentUser(data);
           redirectAfterSignIn(data.role);
         } catch (err) {
-          if (username.toLowerCase() === "ayush" && password === "123") {
-            setCurrentUser({ role: "ADMIN", username: "ayush", display_name: "Operations Officer Ayush", admin_key: "AapdaSetuAdmin2026" });
-            redirectAfterSignIn("ADMIN");
-          } else if (username.toLowerCase() === "kausha123" && password === "123") {
+          if (username.toLowerCase() === "kausha123" && password === "123") {
             setCurrentUser({ role: "CITIZEN", username: "kausha123", display_name: "Citizen Kaushal", phone: "+91 98765 43210" });
             redirectAfterSignIn("CITIZEN");
           } else {

@@ -1003,7 +1003,7 @@ function initLoginModal() {
               👤 Citizen: <strong>kausha123 / 123</strong>
             </button>
             <button type="button" class="quick-demo-pill" onclick="fillDemoCredentials('admin')">
-              🛡️ Admin: <strong>ayush / 123</strong>
+              🛡️ Admin EOC: <strong>ayush123</strong>
             </button>
           </div>
         </div>
@@ -1076,8 +1076,8 @@ function switchAuthTab(role) {
     if (role === "admin") {
       if (title) title.textContent = "Disaster Operations Officer (Admin)";
       if (sub) sub.textContent = "Authorized access for Dam Gate Broadcasts & NDRF Dispatch.";
-      if (userInput) userInput.value = "ayush";
-      if (passInput) passInput.value = "123";
+      if (userInput) userInput.value = "ayush123";
+      if (passInput) { passInput.value = ""; passInput.focus(); }
     } else {
       if (title) title.textContent = "Citizen Demo Access";
       if (sub) sub.textContent = "Quick demo login for zero-click rescue and family safety.";
@@ -1217,16 +1217,8 @@ async function handleAuthSubmit(e) {
       setTimeout(() => { window.location.href = "admin.html"; }, 600);
     }
   } catch (err) {
-    // Client-side fallback authentication if backend offline
-    if (username.toLowerCase() === "ayush" && password === "123") {
-      const adminData = { role: "ADMIN", username: "ayush", display_name: "Operations Officer Ayush", admin_key: "AapdaSetuAdmin2026" };
-      setCurrentUser(adminData);
-      closeLoginModal();
-      showToast("Signed in as Admin (Ayush)", "success");
-      if (!window.location.pathname.includes("admin.html")) {
-        setTimeout(() => { window.location.href = "admin.html"; }, 600);
-      }
-    } else if (username.toLowerCase() === "kausha123" && password === "123") {
+    // Client-side fallback only for citizen demo if backend offline (admin always verified server-side)
+    if (username.toLowerCase() === "kausha123" && password === "123") {
       const userData = { role: "CITIZEN", username: "kausha123", display_name: "Citizen Kaushal", phone: "+91 98765 43210" };
       setCurrentUser(userData);
       closeLoginModal();

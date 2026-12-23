@@ -6461,16 +6461,16 @@ def auth_login(data: LoginRequest):
     u = data.username.strip().lower()
     p = data.password.strip()
 
-    admin_u = os.getenv("ADMIN_USER", "ayush").lower()
-    admin_p = os.getenv("ADMIN_PASS", "123")
-    citizen_u = os.getenv("CITIZEN_USER", "kausha123").lower()
-    citizen_p = os.getenv("CITIZEN_PASS", "123")
+    admin_u = os.getenv("ADMIN_USER", "ayush123").strip().lower()
+    admin_p = os.getenv("ADMIN_PASS", "").strip()
+    citizen_u = os.getenv("CITIZEN_USER", "kausha123").strip().lower()
+    citizen_p = os.getenv("CITIZEN_PASS", "123").strip()
 
-    if u == admin_u and p == admin_p:
+    if admin_p and u == admin_u and hmac.compare_digest(p, admin_p):
         return {
             "success": True,
             "role": "ADMIN",
-            "username": "ayush",
+            "username": admin_u,
             "display_name": "Emergency Operations Officer Ayush",
             "token": "AS-ADM-" + uuid.uuid4().hex[:12].upper(),
             "admin_key": os.getenv("ADMIN_API_KEY", "AapdaSetuAdmin2026")
@@ -6487,7 +6487,7 @@ def auth_login(data: LoginRequest):
     else:
         raise HTTPException(
             status_code=401,
-            detail="Invalid credentials. Use Admin (ayush / 123) or Citizen (kausha123 / 123)."
+            detail="Invalid username or password."
         )
 
 
