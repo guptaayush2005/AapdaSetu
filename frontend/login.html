@@ -3,411 +3,247 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>APDASETU | Sign In, Register & Android App</title>
-  <link rel="stylesheet" href="style.css?v=2.5">
+  <title>APDASETU | Sign In</title>
+  <link rel="stylesheet" href="style.css?v=2.6">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚨</text></svg>">
   <style>
-    .login-page-shell {
+    body {
+      margin: 0;
       min-height: 100vh;
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      background: linear-gradient(135deg, #070d19 0%, #0b2341 55%, #0f172a 100%);
-      color: #f8fafc;
-    }
-    .login-brand-side {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 48px 56px;
-      position: relative;
-      overflow: hidden;
-    }
-    .login-brand-side::before {
-      content: "";
-      position: absolute;
-      inset: -120px auto auto -120px;
-      width: 380px;
-      height: 380px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(22, 119, 255, 0.28), transparent 70%);
-      pointer-events: none;
-    }
-    .login-brand-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-    .login-brand-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #1677ff, #0fa98c);
-      display: grid;
       place-items: center;
-      font-size: 26px;
-      box-shadow: 0 10px 25px rgba(22, 119, 255, 0.35);
+      background: linear-gradient(160deg, #070d19 0%, #0b2341 60%, #0f172a 100%);
+      padding: 20px 14px;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    .login-apk-card {
-      margin-top: 28px;
-      padding: 18px 20px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(12px);
-      max-width: 440px;
+    .simple-auth-wrap {
+      width: 100%;
+      max-width: 400px;
     }
-    .login-apk-btn {
-      display: inline-flex;
+    .simple-brand {
+      display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
+      margin-bottom: 18px;
+      color: #fff;
+    }
+    .simple-brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1677ff, #0fa98c);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 8px 20px rgba(22, 119, 255, 0.35);
+    }
+    .simple-card {
+      background: #ffffff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.45);
+    }
+    .simple-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f1f5f9;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .simple-tab {
+      border: 0;
+      background: transparent;
+      padding: 13px 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .simple-tab.active {
+      background: #ffffff;
+      color: #0b2341;
+      border-bottom: 3px solid #1677ff;
+    }
+    .simple-body {
+      padding: 22px 22px 20px;
+    }
+    .simple-apk-btn {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       width: 100%;
-      padding: 13px 18px;
+      padding: 12px 14px;
       border-radius: 12px;
       background: linear-gradient(135deg, #10b981, #059669);
       color: #ffffff;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       text-decoration: none;
-      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-sizing: border-box;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
     }
-    .login-apk-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 12px 26px rgba(16, 185, 129, 0.42);
-      color: #ffffff;
-    }
-    .login-form-side {
-      display: grid;
-      place-items: center;
-      padding: 36px 24px;
-    }
-    .login-card-wrap {
-      width: 100%;
-      max-width: 450px;
-      background: #ffffff;
-      color: #0f172a;
-      border-radius: 22px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.45);
-    }
-    .login-inline-apk {
-      display: none;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid #e2e8f0;
-    }
-    .login-sos-strip {
-      display: inline-flex;
+    .simple-footer-links {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      margin-top: 16px;
-      color: #fecaca;
-      background: rgba(220, 38, 38, 0.2);
-      border: 1px solid rgba(248, 113, 113, 0.4);
-      padding: 9px 16px;
-      border-radius: 999px;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+    }
+    .simple-footer-links a,
+    .simple-footer-links button {
+      border: 0;
+      background: transparent;
+      color: #cbd5e1;
+      font-weight: 600;
+      cursor: pointer;
       text-decoration: none;
-      font-size: 0.85rem;
+      padding: 2px 4px;
+    }
+    .simple-footer-links .sos-link {
+      color: #fca5a5;
       font-weight: 700;
     }
-    @media (max-width: 900px) {
-      .login-page-shell {
-        grid-template-columns: 1fr;
-      }
-      .login-brand-side {
-        padding: 28px 18px 10px;
-        text-align: center;
-        align-items: center;
-      }
-      .login-brand-side::before {
-        display: none;
-      }
-      .login-form-side {
-        padding: 16px 12px 32px;
-      }
-      .login-apk-card {
-        display: none;
-      }
-      .login-inline-apk {
-        display: block;
-      }
-    }
-    @media (max-width: 480px) {
-      .login-brand-icon {
-        width: 44px;
-        height: 44px;
-        font-size: 22px;
-      }
-      .login-card-wrap {
-        border-radius: 16px;
-      }
-      .login-card-wrap .auth-body {
-        padding: 18px 14px !important;
-      }
-      .login-card-wrap .auth-tab-btn {
-        padding: 12px 6px !important;
-        font-size: 0.78rem !important;
-      }
-      .login-sos-strip {
-        font-size: 0.78rem;
-        padding: 8px 14px;
-      }
+    .remember-note {
+      font-size: 0.72rem;
+      color: #64748b;
+      text-align: center;
+      margin: 10px 0 0;
     }
   </style>
 </head>
 <body>
-  <div class="login-page-shell">
-    <!-- LEFT BRAND + APK DOWNLOAD -->
-    <section class="login-brand-side">
-      <div class="login-brand-badge">
-        <div class="login-brand-icon">🚨</div>
-        <div>
-          <div style="font-family:'Outfit',sans-serif;font-size:1.7rem;font-weight:900;letter-spacing:-0.02em;color:#fff;">APDASETU</div>
-          <div style="font-size:0.78rem;color:#93c5fd;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">AI Disaster Response Platform</div>
-        </div>
+  <main class="simple-auth-wrap">
+    <div class="simple-brand">
+      <div class="simple-brand-icon">🚨</div>
+      <div>
+        <div style="font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:900;line-height:1;">APDASETU</div>
+        <div style="font-size:0.72rem;color:#93c5fd;font-weight:600;margin-top:2px;">Disaster Response &amp; Flood Alerts</div>
+      </div>
+    </div>
+
+    <div class="simple-card">
+      <div class="simple-tabs">
+        <button type="button" class="simple-tab active" id="tabLogin" onclick="showTab('signin')">Sign In</button>
+        <button type="button" class="simple-tab" id="tabSignup" onclick="showTab('register')">Register</button>
       </div>
 
-      <h1 style="font-family:'Outfit',sans-serif;font-size:clamp(1.85rem,3vw,2.65rem);line-height:1.15;margin:0 0 14px;max-width:520px;color:#fff;">
-        Sign in to access <span style="color:#38bdf8;">Live Flood Intelligence</span> &amp; Rescue Alerts.
-      </h1>
-      <p style="color:#cbd5e1;font-size:0.95rem;line-height:1.6;max-width:480px;margin:0;">
-        XGBoost flash-flood &amp; landslide predictions, real-time river &amp; dam gauges, safe shelters, family safety check-ins, and instant emergency dispatch across India.
-      </p>
+      <div class="simple-body">
+        <div id="pageAuthAlert" style="display:none;padding:9px 11px;border-radius:9px;font-size:0.82rem;margin-bottom:12px;"></div>
 
-      <div class="login-apk-card" id="desktopApkCard">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-          <div>
-            <div style="font-weight:800;font-size:0.98rem;color:#fff;">📱 APDASETU Android App</div>
-            <div style="font-size:0.76rem;color:#cbd5e1;">Official signed APK • v1.0.0 • 2.7 MB</div>
-          </div>
-          <span style="background:rgba(16,185,129,0.22);color:#6ee7b7;font-size:0.7rem;font-weight:800;padding:4px 9px;border-radius:999px;">ANDROID</span>
-        </div>
-        <a href="downloads/APDASETU.apk" download="APDASETU.apk" class="login-apk-btn">
-          <span>⬇️ Download APDASETU.apk</span>
-        </a>
-        <div style="font-size:0.72rem;color:#94a3b8;margin-top:8px;">
-          Tip: Open the downloaded file on your Android phone and allow "Install unknown apps".
-        </div>
-      </div>
-
-      <a href="tel:112" class="login-sos-strip">
-        <span>📞 Emergency? Call 112 Directly (No Login Needed)</span>
-      </a>
-    </section>
-
-    <!-- RIGHT SIGN IN / REGISTER CARD -->
-    <section class="login-form-side">
-      <div class="login-card-wrap">
-        <div class="auth-tab-row auth-tab-row-3">
-          <button type="button" class="auth-tab-btn active" id="pageTabSignin" onclick="switchPageAuthTab('signin')">🔐 Sign In</button>
-          <button type="button" class="auth-tab-btn" id="pageTabRegister" onclick="switchPageAuthTab('register')">✨ Register</button>
-          <button type="button" class="auth-tab-btn" id="pageTabDemo" onclick="switchPageAuthTab('citizen')">🛡️ EOC / Demo</button>
-        </div>
-
-        <div class="auth-body">
-          <div id="pageAuthAlert" style="display:none;padding:10px 12px;border-radius:10px;font-size:0.82rem;margin-bottom:12px;"></div>
-
-          <!-- SIGN IN -->
-          <div id="pagePanelSignin">
-            <h2 style="margin:0 0 4px;font-family:'Outfit',sans-serif;font-size:1.3rem;color:#0b2341;">Welcome Back</h2>
-            <p style="margin:0 0 14px;font-size:0.82rem;color:#64748b;">Sign in with your registered email or Google account.</p>
-
-            <form id="pageSigninForm" style="display:flex;flex-direction:column;gap:11px;">
-              <div>
-                <label class="auth-field-label">Email Address</label>
-                <input type="email" id="pSigninEmail" class="form-input" placeholder="you@example.com" autocomplete="email" required>
-              </div>
-              <div>
-                <label class="auth-field-label">Password</label>
-                <input type="password" id="pSigninPass" class="form-input" placeholder="Enter your password" autocomplete="current-password" required>
-              </div>
-              <div style="display:flex;justify-content:flex-end;">
-                <button type="button" class="auth-link-btn" onclick="switchPageAuthTab('forgot')">Forgot Password?</button>
-              </div>
-              <button type="submit" id="pSigninBtn" class="btn-primary" style="width:100%;height:45px;">Sign In &amp; Open APDASETU →</button>
-            </form>
-
-            <div class="auth-divider"><span>OR</span></div>
-            <div id="pageGoogleSlot" style="display:flex;justify-content:center;"></div>
-            <p id="pageGoogleHint" style="font-size:0.72rem;color:#64748b;text-align:center;margin:6px 0 0;"></p>
-          </div>
-
-          <!-- REGISTER -->
-          <div id="pagePanelRegister" style="display:none;">
-            <h2 style="margin:0 0 4px;font-family:'Outfit',sans-serif;font-size:1.3rem;color:#0b2341;">Create Account</h2>
-            <p style="margin:0 0 14px;font-size:0.82rem;color:#64748b;">Register once for persistent web &amp; Android app access.</p>
-
-            <form id="pageRegisterForm" style="display:flex;flex-direction:column;gap:10px;">
-              <div>
-                <label class="auth-field-label">Full Name</label>
-                <input type="text" id="pRegName" class="form-input" placeholder="e.g. Ayush Gupta" autocomplete="name" required>
-              </div>
-              <div>
-                <label class="auth-field-label">Email Address</label>
-                <input type="email" id="pRegEmail" class="form-input" placeholder="you@example.com" autocomplete="email" required>
-              </div>
-              <div>
-                <label class="auth-field-label">Mobile Number</label>
-                <input type="tel" id="pRegPhone" class="form-input" placeholder="+91 98765 43210" autocomplete="tel" required>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <div>
-                  <label class="auth-field-label">Password</label>
-                  <input type="password" id="pRegPass" class="form-input" placeholder="Min 8 chars" minlength="8" autocomplete="new-password" required>
-                </div>
-                <div>
-                  <label class="auth-field-label">Confirm Password</label>
-                  <input type="password" id="pRegConfirm" class="form-input" placeholder="Repeat" minlength="8" autocomplete="new-password" required>
-                </div>
-              </div>
-              <button type="submit" id="pRegBtn" class="btn-primary" style="width:100%;height:45px;margin-top:4px;">Register &amp; Open APDASETU →</button>
-            </form>
-          </div>
-
-          <!-- FORGOT PASSWORD -->
-          <div id="pagePanelForgot" style="display:none;">
-            <h2 style="margin:0 0 4px;font-family:'Outfit',sans-serif;font-size:1.3rem;color:#0b2341;">Reset Password</h2>
-            <p style="margin:0 0 14px;font-size:0.82rem;color:#64748b;">We will send a secure password reset link to your email.</p>
-
-            <form id="pageForgotForm" style="display:flex;flex-direction:column;gap:12px;">
-              <div>
-                <label class="auth-field-label">Registered Email</label>
-                <input type="email" id="pForgotEmail" class="form-input" placeholder="you@example.com" required>
-              </div>
-              <button type="submit" id="pForgotBtn" class="btn-primary" style="width:100%;height:45px;">Send Reset Link</button>
-              <button type="button" class="auth-link-btn" style="align-self:center;" onclick="switchPageAuthTab('signin')">← Back to Sign In</button>
-            </form>
-          </div>
-
-          <!-- LEGACY CITIZEN / ADMIN EOC ACCESS -->
-          <div id="pagePanelDemo" style="display:none;">
-            <h2 id="pDemoTitle" style="margin:0 0 4px;font-family:'Outfit',sans-serif;font-size:1.25rem;color:#0b2341;">Citizen / Admin EOC Access</h2>
-            <p id="pDemoSub" style="margin:0 0 14px;font-size:0.82rem;color:#64748b;">Quick login for demo access or Emergency Operations Center.</p>
-
-            <form id="pageDemoForm" style="display:flex;flex-direction:column;gap:11px;">
-              <div>
-                <label class="auth-field-label">User / Admin ID</label>
-                <input type="text" id="pDemoUser" class="form-input" value="kausha123" required>
-              </div>
-              <div>
-                <label class="auth-field-label">Password</label>
-                <input type="password" id="pDemoPass" class="form-input" value="123" required>
-              </div>
-              <button type="submit" id="pDemoBtn" class="btn-primary" style="width:100%;height:45px;">Sign In &amp; Open APDASETU →</button>
-            </form>
-
-            <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
-              <div style="font-size:0.75rem;font-weight:700;color:#64748b;margin-bottom:4px;">⚡ 1-Click Quick Fill:</div>
-              <button type="button" class="quick-demo-pill" onclick="fillPageDemo('citizen')">
-                👤 Citizen: <strong>kausha123 / 123</strong>
-              </button>
-              <button type="button" class="quick-demo-pill" onclick="fillPageDemo('admin')">
-                🛡️ Admin EOC: <strong>ayush123</strong>
-              </button>
+        <!-- SIGN IN -->
+        <div id="panelSignin">
+          <form id="pageSigninForm" style="display:flex;flex-direction:column;gap:10px;">
+            <input type="text" id="pSigninId" class="form-input" placeholder="Email or User ID" autocomplete="username" required>
+            <input type="password" id="pSigninPass" class="form-input" placeholder="Password" autocomplete="current-password" required>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;">
+              <span style="color:#64748b;">✓ Stay signed in</span>
+              <button type="button" class="auth-link-btn" onclick="showTab('forgot')">Forgot Password?</button>
             </div>
-          </div>
+            <button type="submit" id="pSigninBtn" class="btn-primary" style="width:100%;height:44px;">Sign In</button>
+          </form>
 
-          <!-- MOBILE INLINE APK DOWNLOAD -->
-          <div class="login-inline-apk" id="mobileApkBox">
-            <a href="downloads/APDASETU.apk" download="APDASETU.apk" class="login-apk-btn">
-              <span>⬇️ Download Android App (APDASETU.apk)</span>
-            </a>
-            <div style="font-size:0.72rem;color:#64748b;text-align:center;margin-top:6px;">
-              Official signed APK • v1.0.0 • 2.7 MB
-            </div>
-          </div>
+          <div class="auth-divider"><span>OR</span></div>
+          <div id="pageGoogleSlot" style="display:flex;justify-content:center;"></div>
+          <p class="remember-note" id="stayNote">Login once — stays signed in on this device.</p>
+        </div>
+
+        <!-- REGISTER -->
+        <div id="panelRegister" style="display:none;">
+          <form id="pageRegisterForm" style="display:flex;flex-direction:column;gap:9px;">
+            <input type="text" id="pRegName" class="form-input" placeholder="Full Name" autocomplete="name" required>
+            <input type="email" id="pRegEmail" class="form-input" placeholder="Email Address" autocomplete="email" required>
+            <input type="tel" id="pRegPhone" class="form-input" placeholder="Mobile Number" autocomplete="tel" required>
+            <input type="password" id="pRegPass" class="form-input" placeholder="Password (min 8 chars)" minlength="8" autocomplete="new-password" required>
+            <input type="password" id="pRegConfirm" class="form-input" placeholder="Confirm Password" minlength="8" autocomplete="new-password" required>
+            <button type="submit" id="pRegBtn" class="btn-primary" style="width:100%;height:44px;margin-top:2px;">Create Account</button>
+          </form>
+        </div>
+
+        <!-- FORGOT PASSWORD -->
+        <div id="panelForgot" style="display:none;">
+          <form id="pageForgotForm" style="display:flex;flex-direction:column;gap:10px;">
+            <p style="margin:0;font-size:0.82rem;color:#64748b;">Enter your registered email to get a reset link.</p>
+            <input type="email" id="pForgotEmail" class="form-input" placeholder="Email Address" required>
+            <button type="submit" id="pForgotBtn" class="btn-primary" style="width:100%;height:44px;">Send Reset Link</button>
+            <button type="button" class="auth-link-btn" style="align-self:center;" onclick="showTab('signin')">← Back to Sign In</button>
+          </form>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
 
-  <script src="app.js?v=2.5"></script>
+    <!-- APK Download (hidden automatically inside Android app) -->
+    <a href="downloads/APDASETU.apk" download="APDASETU.apk" class="simple-apk-btn" id="apkDownloadBtn">
+      <span>⬇️ Download APDASETU Android APK</span>
+    </a>
+
+    <div class="simple-footer-links">
+      <button type="button" onclick="quickFill('citizen')">Demo Citizen</button>
+      <span style="color:#475569;">•</span>
+      <button type="button" onclick="quickFill('admin')">Admin Login</button>
+      <span style="color:#475569;">•</span>
+      <a href="tel:112" class="sos-link">📞 SOS 112</a>
+    </div>
+  </main>
+
+  <script src="app.js?v=2.6"></script>
   <script>
-    function showPageAlert(msg, type = "error") {
+    function showAlert(msg, type = "error") {
       const box = document.getElementById("pageAuthAlert");
       if (!box) return;
       box.style.display = "block";
-      if (type === "success") {
-        box.style.background = "#dcfce7";
-        box.style.color = "#166534";
-        box.style.border = "1px solid #86efac";
-      } else if (type === "info") {
-        box.style.background = "#e0f2fe";
-        box.style.color = "#075985";
-        box.style.border = "1px solid #7dd3fc";
-      } else {
-        box.style.background = "#fee2e2";
-        box.style.color = "#991b1b";
-        box.style.border = "1px solid #fca5a5";
-      }
+      const styles = {
+        success: ["#dcfce7", "#166534", "#86efac"],
+        info: ["#e0f2fe", "#075985", "#7dd3fc"],
+        error: ["#fee2e2", "#991b1b", "#fca5a5"]
+      }[type] || ["#fee2e2", "#991b1b", "#fca5a5"];
+      box.style.background = styles[0];
+      box.style.color = styles[1];
+      box.style.border = `1px solid ${styles[2]}`;
       box.textContent = msg;
     }
 
-    function clearPageAlert() {
+    function clearAlert() {
       const box = document.getElementById("pageAuthAlert");
       if (box) box.style.display = "none";
     }
 
-    function switchPageAuthTab(tab) {
-      clearPageAlert();
-      const tabs = {
-        signin: document.getElementById("pageTabSignin"),
-        register: document.getElementById("pageTabRegister"),
-        citizen: document.getElementById("pageTabDemo")
-      };
-      const panels = {
-        signin: document.getElementById("pagePanelSignin"),
-        register: document.getElementById("pagePanelRegister"),
-        forgot: document.getElementById("pagePanelForgot"),
-        demo: document.getElementById("pagePanelDemo")
-      };
-      Object.values(tabs).forEach(el => el && el.classList.remove("active"));
-      Object.values(panels).forEach(el => el && (el.style.display = "none"));
-
-      if (tab === "register") {
-        tabs.register.classList.add("active");
-        panels.register.style.display = "block";
-      } else if (tab === "forgot") {
-        tabs.signin.classList.add("active");
-        panels.forgot.style.display = "block";
-      } else if (tab === "citizen" || tab === "admin") {
-        tabs.citizen.classList.add("active");
-        panels.demo.style.display = "block";
-        fillPageDemo(tab);
-      } else {
-        tabs.signin.classList.add("active");
-        panels.signin.style.display = "block";
-        renderPageGoogleButton();
-      }
+    function showTab(name) {
+      clearAlert();
+      document.getElementById("tabLogin").classList.toggle("active", name !== "register");
+      document.getElementById("tabSignup").classList.toggle("active", name === "register");
+      document.getElementById("panelSignin").style.display = name === "signin" ? "block" : "none";
+      document.getElementById("panelRegister").style.display = name === "register" ? "block" : "none";
+      document.getElementById("panelForgot").style.display = name === "forgot" ? "block" : "none";
+      if (name === "signin") renderGoogleBtn();
     }
 
-    function fillPageDemo(role) {
-      const u = document.getElementById("pDemoUser");
-      const p = document.getElementById("pDemoPass");
-      const t = document.getElementById("pDemoTitle");
+    function quickFill(role) {
+      showTab("signin");
+      const id = document.getElementById("pSigninId");
+      const pw = document.getElementById("pSigninPass");
       if (role === "admin") {
-        if (t) t.textContent = "Admin EOC Login";
-        u.value = "ayush123";
-        p.value = "";
-        p.focus();
+        id.value = "ayush123";
+        pw.value = "";
+        pw.focus();
       } else {
-        if (t) t.textContent = "Citizen Demo Login";
-        u.value = "kausha123";
-        p.value = "123";
+        id.value = "kausha123";
+        pw.value = "123";
+        pw.focus();
       }
     }
 
-    function redirectAfterSignIn(role) {
-      const params = new URLSearchParams(window.location.search);
-      const next = params.get("next");
+    function goHome(role) {
       if (role === "ADMIN") {
         window.location.replace("admin.html");
         return;
       }
+      const next = new URLSearchParams(window.location.search).get("next");
       if (next && !next.includes("login.html") && !next.startsWith("http")) {
         window.location.replace(next);
         return;
@@ -415,27 +251,19 @@
       window.location.replace("index.html");
     }
 
-    async function renderPageGoogleButton() {
+    async function renderGoogleBtn() {
       const slot = document.getElementById("pageGoogleSlot");
-      const hint = document.getElementById("pageGoogleHint");
       if (!slot) return;
-
-      const isAndroidApp = /APDASETUAndroid/i.test(navigator.userAgent || "") || Boolean(window.AndroidBridge);
-      if (isAndroidApp) {
-        slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="openGoogleSignInHint()">
-          <span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span>
-        </button>`;
-        if (hint) hint.textContent = "Opens secure browser when Google OAuth is configured.";
+      const isApp = /APDASETUAndroid/i.test(navigator.userAgent || "") || Boolean(window.AndroidBridge);
+      if (isApp) {
+        slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="openGoogleSignInHint()"><span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span></button>`;
         return;
       }
-
       try {
         const res = await fetch(`${API_BASE}/api/v2/auth/google/config`, { signal: AbortSignal.timeout(4000) });
         const cfg = res.ok ? await res.json() : { enabled: false };
         if (!cfg.enabled || !cfg.client_id) {
-          slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="showPageAlert('Google OAuth is not configured on the server yet (add GOOGLE_CLIENT_ID env var). Use Email Login, Register, or EOC / Demo tab.', 'info')">
-            <span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span>
-          </button>`;
+          slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="showAlert('Google Sign-In setup baaki hai (GOOGLE_CLIENT_ID add karein). Email ya Demo se login karein.', 'info')"><span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span></button>`;
           return;
         }
         await _loadGoogleIdentityScript();
@@ -454,86 +282,95 @@
               if (!vr.ok) throw new Error(data.detail || "Google Sign-In failed");
               setStoredAuthTokens(data.access_token, data.refresh_token);
               setCurrentUser({ ...data.user, auth_v2: true });
-              redirectAfterSignIn(data.user.role);
+              goHome(data.user.role);
             } catch (err) {
-              showPageAlert(err.message || "Google Sign-In failed.", "error");
+              showAlert(err.message || "Google Sign-In failed");
             }
           }
         });
         window.google.accounts.id.renderButton(slot, {
-          theme: "outline",
-          size: "large",
-          shape: "pill",
-          width: 340,
-          text: "continue_with"
+          theme: "outline", size: "large", shape: "pill", width: 320, text: "continue_with"
         });
       } catch (e) {
-        slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="showPageAlert('Google Sign-In unavailable right now. Please use Email or Demo tab.', 'info')">
-          <span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span>
-        </button>`;
+        slot.innerHTML = `<button type="button" class="auth-google-btn" onclick="showAlert('Google Sign-In offline hai. Email se sign in karein.', 'info')"><span style="font-weight:900;color:#4285f4;">G</span><span>Continue with Google</span></button>`;
       }
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-      // Hide redundant APK download button when already inside the APDASETU Android app
-      const isAndroidApp = /APDASETUAndroid/i.test(navigator.userAgent || "") || Boolean(window.AndroidBridge);
-      if (isAndroidApp) {
-        const dCard = document.getElementById("desktopApkCard");
-        const mBox = document.getElementById("mobileApkBox");
-        if (dCard) dCard.style.display = "none";
-        if (mBox) mBox.style.display = "none";
+      const isApp = /APDASETUAndroid/i.test(navigator.userAgent || "") || Boolean(window.AndroidBridge);
+      if (isApp) {
+        const apkBtn = document.getElementById("apkDownloadBtn");
+        if (apkBtn) apkBtn.style.display = "none";
       }
 
-      // Auto-redirect if user already has a valid persistent session
+      // Instant persistent login check (localStorage + Android SharedPreferences + server cookie)
       const cached = getCurrentUser();
       if (cached) {
-        redirectAfterSignIn(cached.role);
+        goHome(cached.role);
         return;
       }
       if (typeof tryCheckServerSessionSilent === "function") {
         const user = await tryCheckServerSessionSilent();
         if (user) {
-          redirectAfterSignIn(user.role);
+          goHome(user.role);
           return;
         }
       }
 
-      const initialTab = new URLSearchParams(window.location.search).get("tab");
-      switchPageAuthTab(initialTab || "signin");
+      showTab(new URLSearchParams(window.location.search).get("tab") || "signin");
 
-      // Email Sign In
+      // Unified simple Sign In: email -> MySQL v2 auth; username -> Admin EOC / Demo auth
       document.getElementById("pageSigninForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        clearPageAlert();
+        clearAlert();
         const btn = document.getElementById("pSigninBtn");
-        const email = document.getElementById("pSigninEmail").value.trim();
+        const identifier = document.getElementById("pSigninId").value.trim();
         const password = document.getElementById("pSigninPass").value;
         btn.disabled = true;
         btn.textContent = "Signing in...";
+
         try {
-          const res = await fetch(`${API_BASE}/api/v2/auth/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ email, password })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.detail || "Invalid email or password.");
-          setStoredAuthTokens(data.access_token, data.refresh_token);
-          setCurrentUser({ ...data.user, auth_v2: true });
-          redirectAfterSignIn(data.user.role);
+          if (identifier.includes("@")) {
+            const res = await fetch(`${API_BASE}/api/v2/auth/login`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ email: identifier, password })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Invalid email or password.");
+            setStoredAuthTokens(data.access_token, data.refresh_token);
+            setCurrentUser({ ...data.user, auth_v2: true });
+            goHome(data.user.role);
+          } else {
+            const res = await fetch(`${API_BASE}/auth/login`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ username: identifier, password }),
+              signal: AbortSignal.timeout(5000)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Invalid username or password.");
+            setCurrentUser(data);
+            goHome(data.role);
+          }
         } catch (err) {
-          showPageAlert(err.message || "Sign in failed. Please check your credentials.");
+          if (!identifier.includes("@") && identifier.toLowerCase() === "kausha123" && password === "123") {
+            setCurrentUser({ role: "CITIZEN", username: "kausha123", display_name: "Citizen Kaushal", phone: "+91 98765 43210" });
+            goHome("CITIZEN");
+          } else {
+            showAlert(err.message || "Sign in failed.");
+          }
         } finally {
           btn.disabled = false;
-          btn.textContent = "Sign In & Open APDASETU →";
+          btn.textContent = "Sign In";
         }
       });
 
-      // Registration
+      // Register
       document.getElementById("pageRegisterForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        clearPageAlert();
+        clearAlert();
         const btn = document.getElementById("pRegBtn");
         const full_name = document.getElementById("pRegName").value.trim();
         const email = document.getElementById("pRegEmail").value.trim();
@@ -541,7 +378,7 @@
         const password = document.getElementById("pRegPass").value;
         const confirm_password = document.getElementById("pRegConfirm").value;
         if (password !== confirm_password) {
-          showPageAlert("Password and Confirm Password do not match.");
+          showAlert("Passwords do not match.");
           return;
         }
         btn.disabled = true;
@@ -557,20 +394,20 @@
           if (!res.ok) throw new Error(data.detail || "Registration failed.");
           setStoredAuthTokens(data.access_token, data.refresh_token);
           setCurrentUser({ ...data.user, auth_v2: true });
-          showPageAlert(data.message || "Account created! Opening APDASETU...", "success");
-          setTimeout(() => redirectAfterSignIn(data.user.role), 700);
+          showAlert("Account created! Opening APDASETU...", "success");
+          setTimeout(() => goHome(data.user.role), 500);
         } catch (err) {
-          showPageAlert(err.message || "Registration failed.");
+          showAlert(err.message || "Registration failed.");
         } finally {
           btn.disabled = false;
-          btn.textContent = "Register & Open APDASETU →";
+          btn.textContent = "Create Account";
         }
       });
 
       // Forgot Password
       document.getElementById("pageForgotForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        clearPageAlert();
+        clearAlert();
         const btn = document.getElementById("pForgotBtn");
         const email = document.getElementById("pForgotEmail").value.trim();
         btn.disabled = true;
@@ -582,46 +419,13 @@
             body: JSON.stringify({ email })
           });
           const data = await res.json();
-          if (!res.ok) throw new Error(data.detail || "Could not send reset email.");
-          showPageAlert(data.message || "Reset link sent! Check your email.", "success");
+          if (!res.ok) throw new Error(data.detail || "Could not send reset link.");
+          showAlert(data.message || "Reset link sent to your email.", "success");
         } catch (err) {
-          showPageAlert(err.message || "Could not send reset email.");
+          showAlert(err.message || "Could not send reset link.");
         } finally {
           btn.disabled = false;
           btn.textContent = "Send Reset Link";
-        }
-      });
-
-      // Existing Citizen / Admin EOC Demo Login (preserved untouched!)
-      document.getElementById("pageDemoForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        clearPageAlert();
-        const btn = document.getElementById("pDemoBtn");
-        const username = document.getElementById("pDemoUser").value.trim();
-        const password = document.getElementById("pDemoPass").value.trim();
-        btn.disabled = true;
-        btn.textContent = "Signing in...";
-        try {
-          const res = await fetch(`${API_BASE}/auth/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password }),
-            signal: AbortSignal.timeout(4000)
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.detail || "Invalid credentials");
-          setCurrentUser(data);
-          redirectAfterSignIn(data.role);
-        } catch (err) {
-          if (username.toLowerCase() === "kausha123" && password === "123") {
-            setCurrentUser({ role: "CITIZEN", username: "kausha123", display_name: "Citizen Kaushal", phone: "+91 98765 43210" });
-            redirectAfterSignIn("CITIZEN");
-          } else {
-            showPageAlert(err.message || "Invalid credentials");
-          }
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Sign In & Open APDASETU →";
         }
       });
     });

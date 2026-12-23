@@ -368,6 +368,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public class AndroidBridge {
+        private static final String PREF_NAME = "apdasetu_auth_prefs";
+        private static final String KEY_SESSION = "saved_session_json";
+
         @JavascriptInterface
         public void openExternalUrl(String url) {
             if (url == null || url.isEmpty()) return;
@@ -383,6 +386,31 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public void saveSession(String sessionJson) {
+            if (sessionJson == null || sessionJson.isEmpty()) return;
+            getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_SESSION, sessionJson)
+                    .apply();
+            CookieManager.getInstance().flush();
+        }
+
+        @JavascriptInterface
+        public String getSavedSession() {
+            return getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                    .getString(KEY_SESSION, "");
+        }
+
+        @JavascriptInterface
+        public void clearSession() {
+            getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove(KEY_SESSION)
+                    .apply();
+            CookieManager.getInstance().flush();
+        }
+
+        @JavascriptInterface
         public boolean isAndroidApp() {
             return true;
         }
@@ -391,6 +419,12 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
         CookieManager.getInstance().flush();
     }
 

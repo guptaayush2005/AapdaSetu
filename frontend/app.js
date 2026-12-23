@@ -532,7 +532,21 @@ function initMobileBottomBar() {
 function getCurrentUser() {
   try {
     const raw = localStorage.getItem("aapdaCurrentUser");
-    return raw ? JSON.parse(raw) : null;
+    if (raw) return JSON.parse(raw);
+    // Restore from native Android SharedPreferences if WebView localStorage was cleared
+    if (window.AndroidBridge && typeof window.AndroidBridge.getSavedSession === "function") {
+      const saved = window.AndroidBridge.getSavedSession();
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.user) {
+          localStorage.setItem("aapdaCurrentUser", JSON.stringify(parsed.user));
+          if (parsed.accessToken) localStorage.setItem("apdaAccessToken", parsed.accessToken);
+          if (parsed.refreshToken) localStorage.setItem("apdaRefreshToken", parsed.refreshToken);
+          return parsed.user;
+        }
+      }
+    }
+    return null;
   } catch (e) {
     return null;
   }
@@ -540,13 +554,35 @@ function getCurrentUser() {
 
 function getStoredAuthTokens() {
   try {
-    return {
-      accessToken: localStorage.getItem("apdaAccessToken") || "",
-      refreshToken: localStorage.getItem("apdaRefreshToken") || ""
-    };
+    let accessToken = localStorage.getItem("apdaAccessToken") || "";
+    let refreshToken = localStorage.getItem("apdaRefreshToken") || "";
+    if ((!accessToken || !refreshToken) && window.AndroidBridge && typeof window.AndroidBridge.getSavedSession === "function") {
+      const saved = window.AndroidBridge.getSavedSession();
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        accessToken = accessToken || (parsed && parsed.accessToken) || "";
+        refreshToken = refreshToken || (parsed && parsed.refreshToken) || "";
+      }
+    }
+    return { accessToken, refreshToken };
   } catch (e) {
     return { accessToken: "", refreshToken: "" };
   }
+}
+
+function _syncAndroidSessionBackup(user) {
+  try {
+    if (!window.AndroidBridge) return;
+    if (user && typeof window.AndroidBridge.saveSession === "function") {
+      window.AndroidBridge.saveSession(JSON.stringify({
+        user,
+        accessToken: localStorage.getItem("apdaAccessToken") || "",
+        refreshToken: localStorage.getItem("apdaRefreshToken") || ""
+      }));
+    } else if (!user && typeof window.AndroidBridge.clearSession === "function") {
+      window.AndroidBridge.clearSession();
+    }
+  } catch (e) {}
 }
 
 function setStoredAuthTokens(accessToken, refreshToken) {
@@ -567,6 +603,7 @@ function setCurrentUser(user) {
   } else {
     localStorage.removeItem("aapdaCurrentUser");
   }
+  _syncAndroidSessionBackup(user);
   initAuthUI();
 }
 
@@ -668,9 +705,11 @@ async function restorePersistentAuthSession() {
         if (refData.user) setCurrentUser({ ...refData.user, auth_v2: true });
         return;
       }
-      // Refresh token revoked/expired: clear local auth state cleanly
-      setStoredAuthTokens("", "");
-      setCurrentUser(null);
+      // ONLY clear persistent login when server explicitly rejects/revokes token (never on 500/503/offline!)
+      if (refRes.status === 401 || refRes.status === 403) {
+        setStoredAuthTokens("", "");
+        setCurrentUser(null);
+      }
     }
   } catch (e) {
     // Keep cached user profile when offline (e.g., Android device in poor connectivity)
